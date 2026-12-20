@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f6f2ea">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hub">
+<title>Hub</title>
+<style>
+:root {
+  --bg: #f6f2ea; --card: #fcfaf5; --ink: #2b2724; --muted: #857c72; --line: #e6dfd3;
+  --accent: #c2622a; --accent-ink: #fff;
+  --top: #efe3cf; --top-ink: #6b5434; --middle: #d8b98f; --middle-ink: #4a3519; --bottom: #7a5634; --bottom-ink: #fff7ec;
+  --long: #2b2724; --long-ink: #f6f2ea;
+  --out: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow: 0 1px 2px rgba(60,45,20,.06), 0 8px 28px rgba(60,45,20,.07);
+  --serif: ui-serif, "New York", Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  interpolate-size: allow-keywords;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 var(--sans); -webkit-text-size-adjust: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: scale 150ms ease-out, background-color 120ms; }
+button:active { scale: .97; }
+:focus-visible { outline: 3px solid rgba(194,98,42,.45); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+.wrap { max-width: 1100px; margin: 0 auto; padding: 0 16px calc(32px + env(safe-area-inset-bottom)); }
+header.bar { display: flex; align-items: center; justify-content: space-between; padding: calc(10px + env(safe-area-inset-top)) 0 6px; }
+.logo { font: 600 26px/1 var(--serif); letter-spacing: -0.02em; margin: 0; }
+.quiet { background: none; border: 0; color: var(--muted); padding: 12px; margin: -12px; min-height: 44px; }
+.quiet:hover { color: var(--ink); }
+
+nav.tabs { display: flex; gap: 4px; background: #ece5d8; border-radius: 14px; padding: 4px; margin: 10px 0 18px; }
+nav.tabs button { flex: 1; border: 0; background: none; border-radius: 10px; min-height: 44px; font-weight: 600; color: var(--muted); }
+nav.tabs button[aria-selected="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(60,45,20,.12); }
+
+.card { background: var(--card); border-radius: 18px; box-shadow: var(--shadow); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 20px; border: 0; border-radius: 14px; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.btn.secondary { background: #ece5d8; color: var(--ink); }
+.btn.wide { width: 100%; }
+.btn.danger { background: none; color: #a33b2b; }
+h2 { font: 600 22px/1.2 var(--serif); letter-spacing: -0.015em; margin: 0; }
+h3 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 22px 0 8px; }
+.muted { color: var(--muted); }
+
+/* Sign in */
+.signin { max-width: 420px; margin: 12vh auto 0; padding: 28px 22px; animation: enter 280ms var(--out) both; }
+.signin h1 { font: 600 34px/1.1 var(--serif); letter-spacing: -0.02em; margin: 0 0 6px; }
+.signin p { margin: 0 0 20px; color: var(--muted); }
+.field { width: 100%; min-height: 52px; border: 1px solid var(--line); border-radius: 14px; background: #fff; padding: 0 14px; margin-bottom: 12px; }
+.field.bad { border-color: #c0412f; animation: shake 360ms; }
+.err { color: #a33b2b; font-size: 14px; min-height: 20px; margin: -4px 0 10px; }
+@keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-10px); } 40% { transform: translateX(10px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(6px); } 90% { transform: translateX(-3px); } }
+@keyframes enter { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+
+/* Calendar */
+.monthbar { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
+.monthbar h2 { flex: 1; }
+.iconbtn { width: 44px; height: 44px; border: 0; border-radius: 12px; background: #ece5d8; font-size: 20px; line-height: 1; }
+.today-btn { min-height: 44px; border: 0; border-radius: 12px; background: #ece5d8; padding: 0 14px; font-weight: 600; }
+.grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; background: var(--line); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); }
+.dow { background: var(--card); text-align: center; font-size: 12px; font-weight: 600; color: var(--muted); padding: 8px 0; }
+.day { background: var(--card); border: 0; min-height: 64px; padding: 6px 5px 8px; text-align: left; display: flex; flex-direction: column; gap: 4px; align-items: stretch; border-radius: 0; }
+.day:active { scale: 1; background: #f3ede2; }
+.day.other { background: #f8f4ec; color: #b4aa9d; }
+.day .num { font-size: 13px; font-weight: 600; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; }
+.day.today .num { background: var(--accent); color: #fff; }
+.day.sel { background: #f1e8d9; }
+.marks { display: flex; flex-wrap: wrap; gap: 3px; }
+.chip { display: block; font-size: 11.5px; line-height: 1.25; padding: 3px 6px; border-radius: 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.t-top { background: var(--top); color: var(--top-ink); }
+.t-middle { background: var(--middle); color: var(--middle-ink); }
+.t-bottom { background: var(--bottom); color: var(--bottom-ink); }
+.t-none { background: #e9e2d6; color: var(--ink); }
+.t-long { background: var(--long); color: var(--long-ink); }
+.chip.film { background: none; color: var(--muted); border: 1.5px dashed #c9bda9; }
+@media (max-width: 759px) {
+  .day { min-height: 56px; align-items: center; padding: 5px 2px 7px; }
+  .marks { justify-content: center; }
+  .chip { font-size: 0; width: 8px; height: 8px; padding: 0; border-radius: 50%; }
+  .chip.film { width: 8px; height: 8px; border-width: 1.5px; }
+}
+@media (min-width: 760px) { .marks { flex-direction: column; } .day { min-height: 112px; } }
+.legend { display: flex; flex-wrap: wrap; gap: 10px 14px; margin: 12px 2px 0; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+.agenda { margin-top: 18px; padding: 18px; }
+.agenda-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rows { display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: #fff; text-align: left; }
+.row .t { flex: 1; min-width: 0; }
+.row .t b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.row .t small { color: var(--muted); }
+.pill { flex: none; font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 999px; }
+.empty { color: var(--muted); padding: 6px 2px; margin: 0; }
+
+/* Ideas */
+.seg { display: inline-flex; background: #ece5d8; border-radius: 12px; padding: 3px; }
+.seg button { border: 0; background: none; min-height: 40px; padding: 0 14px; border-radius: 9px; font-weight: 600; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(60,45,20,.12); }
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.group { margin-top: 6px; }
+
+/* Notes */
+.note-row .t small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Sheets */
+dialog { border: 0; padding: 0; background: transparent; max-width: 100vw; max-height: 100dvh; }
+dialog::backdrop { background: rgba(43,39,36,.32); }
+dialog[open] .sheet { animation: enter 260ms var(--out) both; }
+.sheet { width: min(560px, 100vw); max-height: 92dvh; overflow: auto; background: var(--card); border-radius: 22px; padding: 20px 18px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 20px 60px rgba(40,30,15,.25); }
+@media (max-width: 600px) { dialog.edit { margin: auto 0 0; } dialog.edit .sheet { border-radius: 22px 22px 0 0; } }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+label.lab { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin: 14px 0 6px; }
+.sheet input[type="text"], .sheet input[type="date"], .sheet select, .sheet textarea { width: 100%; min-height: 48px; border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 10px 12px; }
+.sheet textarea { min-height: 140px; resize: vertical; line-height: 1.5; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.sheet input[type="date"] { min-width: 0; display: block; -webkit-appearance: none; appearance: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-weight: 600; color: var(--muted); }
+.chips button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.actions { display: flex; gap: 10px; margin-top: 20px; align-items: center; }
+.actions .btn:not(.danger) { flex: 1; }
+
+dialog.note .sheet { width: min(760px, 100vw); height: min(900px, 100dvh); max-height: 100dvh; display: flex; flex-direction: column; }
+@media (max-width: 600px) { dialog.note .sheet { border-radius: 0; height: 100dvh; } }
+.note-title { border: 0 !important; background: none !important; font: 600 26px/1.2 var(--serif) !important; letter-spacing: -0.015em; padding: 4px 0 !important; }
+.note-body { flex: 1; border: 0 !important; background: none !important; padding: 8px 0 !important; font-size: 17px; resize: none !important; }
+.saved { font-size: 13px; color: var(--muted); }
+
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 12px 16px; border-radius: 12px; font-size: 14px; box-shadow: var(--shadow); animation: enter 220ms var(--out) both; z-index: 10; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section id="signin" class="signin card" hidden>
+    <h1>Your hub</h1>
+    <p>Sign in with your email. You'll get a link that opens the hub on this device.</p>
+    <form id="signin-form" novalidate>
+      <input id="email" class="field" type="email" inputmode="email" autocomplete="email" placeholder="Email" aria-label="Email">
+      <div id="signin-err" class="err" role="alert"></div>
+      <button id="signin-btn" class="btn wide" type="submit">Email me a sign-in link</button>
+    </form>
+    <p id="signin-sent" hidden style="margin:16px 0 0">Check your email and open the link on this device. It works once and expires in an hour.</p>
+  </section>
+
+  <main id="app" hidden>
+    <header class="bar">
+      <p class="logo">Hub</p>
+      <button id="signout" class="quiet" type="button">Sign out</button>
+    </header>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="calendar" aria-selected="true">Calendar</button>
+      <button role="tab" data-tab="ideas" aria-selected="false">Ideas</button>
+      <button role="tab" data-tab="notes" aria-selected="false">Notes</button>
+    </nav>
+
+    <section id="calendar">
+      <div class="monthbar">
+        <h2 id="month-title"></h2>
+        <button class="today-btn" id="today" type="button">Today</button>
+        <button class="iconbtn" id="prev" type="button" aria-label="Previous month">‹</button>
+        <button class="iconbtn" id="next" type="button" aria-label="Next month">›</button>
+      </div>
+      <div class="grid" id="grid"></div>
+      <div class="legend">
+        <span><i class="t-top"></i>Top</span><span><i class="t-middle"></i>Middle</span><span><i class="t-bottom"></i>Bottom</span><span><i class="t-long"></i>Long form</span><span><i style="border:1.5px dashed #c9bda9"></i>Filming</span>
+      </div>
+      <div class="agenda card">
+        <div class="agenda-head"><h2 id="day-title"></h2></div>
+        <h3>Posting</h3><div class="rows" id="day-posts"></div>
+        <h3>Filming</h3><div class="rows" id="day-films"></div>
+        <button class="btn wide" id="add-day" type="button" style="margin-top:18px">Add a post on this day</button>
+      </div>
+    </section>
+
+    <section id="ideas" hidden>
+      <div class="toolbar">
+        <div class="seg" id="format-filter">
+          <button type="button" data-f="all" aria-pressed="true">All</button>
+          <button type="button" data-f="short" aria-pressed="false">Short</button>
+          <button type="button" data-f="long" aria-pressed="false">Long</button>
+        </div>
+        <button class="btn" id="add-idea" type="button">New idea</button>
+      </div>
+      <p class="muted" style="margin:12px 2px 0;font-size:14px">Ideas without a post date. Give one a date and it moves to the calendar.</p>
+      <div id="idea-groups"></div>
+    </section>
+
+    <section id="notes" hidden>
+      <div class="toolbar"><h2>Notes</h2><button class="btn" id="add-note" type="button">New note</button></div>
+      <div class="rows" id="note-list" style="margin-top:16px"></div>
+    </section>
+  </main>
+</div>
+
+<dialog class="edit" id="editor">
+  <form class="sheet" id="edit-form" method="dialog" novalidate>
+    <div class="sheet-head"><h2 id="edit-title">New post</h2><button class="quiet" type="button" id="edit-close">Close</button></div>
+    <label class="lab" for="f-title">Title</label>
+    <input type="text" id="f-title" autocomplete="off">
+    <label class="lab">Format</label>
+    <div class="chips" id="f-format"><button type="button" data-v="short">Short form</button><button type="button" data-v="long">Long form</button></div>
+    <label class="lab">Tier</label>
+    <div class="chips" id="f-tier"><button type="button" data-v="top">Top</button><button type="button" data-v="middle">Middle</button><button type="button" data-v="bottom">Bottom</button><button type="button" data-v="">None</button></div>
+    <div class="two">
+      <div><label class="lab" for="f-topic">Topic</label><input type="text" id="f-topic" list="topics" autocomplete="off"></div>
+      <div><label class="lab" for="f-status">Status</label>
+        <select id="f-status"><option value="idea">Idea</option><option value="to film">To film</option><option value="filmed">Filmed</option><option value="edited">Edited</option><option value="posted">Posted</option></select></div>
+    </div>
+    <div class="two">
+      <div><label class="lab" for="f-film">Film on</label><input type="date" id="f-film"></div>
+      <div><label class="lab" for="f-post">Post on</label><input type="date" id="f-post"></div>
+    </div>
+    <label class="lab" for="f-body">Notes and talking points</label>
+    <textarea id="f-body"></textarea>
+    <div class="actions">
+      <button class="btn danger" type="button" id="edit-delete">Delete</button>
+      <button class="btn" type="submit" id="edit-save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="note" id="note-editor">
+  <div class="sheet">
+    <div class="sheet-head"><span class="saved" id="note-saved"></span><div style="display:flex;gap:18px"><button class="quiet" type="button" id="note-delete" style="color:#a33b2b">Delete</button><button class="quiet" type="button" id="note-close" style="color:var(--ink);font-weight:600">Done</button></div></div>
+    <input type="text" class="note-title" id="note-title" placeholder="Title" autocomplete="off">
+    <textarea class="note-body" id="note-body" placeholder="Write anything"></textarea>
+  </div>
+</dialog>
+<datalist id="topics"></datalist>
+
+<script>
+const SB = "https://qautomblzfxqrsamjvke.supabase.co";
+const KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFhdXRvbWJsemZ4cXJzYW1qdmtlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzNjY3MDAsImV4cCI6MjEwOTk0MjcwMH0.9z-wrrqk3XsQsFbwcXytM4j5LAzzbHvvJFlFR89gTSQ";
+const HOME = location.origin + location.pathname;
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const fromIso = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const todayIso = () => iso(new Date());
+const TIER = { top: "Top", middle: "Middle", bottom: "Bottom" };
+const STATUS = { idea: "Idea", "to film": "To film", filmed: "Filmed", edited: "Edited", posted: "Posted" };
+
+function toast(msg) {
+  const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.append(t);
+  setTimeout(() => t.remove(), 2600);
+}
+
+// ---------- Session ----------
+let session = JSON.parse(localStorage.getItem("hub.session") || "null");
+function saveSession(s) { session = s; s ? localStorage.setItem("hub.session", JSON.stringify(s)) : localStorage.removeItem("hub.session"); }
+
+function takeLinkFromUrl() {
+  if (!location.hash) return null;
+  const h = new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null, "", HOME);
+  if (h.get("error_description")) return h.get("error_description").replace(/\+/g, " ");
+  if (h.get("access_token") && h.get("refresh_token")) {
+    saveSession({ access_token: h.get("access_token"), refresh_token: h.get("refresh_token"), expires_at: Number(h.get("expires_at")) || Math.floor(Date.now() / 1000) + Number(h.get("expires_in") || 3600) });
+  }
+  return null;
+}
+
+async function refresh() {
+  const r = await fetch(`${SB}/auth/v1/token?grant_type=refresh_token`, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: session.refresh_token }) });
+  if (!r.ok) { saveSession(null); throw new Error("signed-out"); }
+  const j = await r.json();
+  saveSession({ access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at || Math.floor(Date.now() / 1000) + j.expires_in });
+}
+
+async function api(path, { method = "GET", body } = {}, retry = true) {
+  if (!session) throw new Error("signed-out");
+  if (session.expires_at - Date.now() / 1000 < 60) await refresh();
+  const r = await fetch(`${SB}/rest/v1/${path}`, {
+    method, body: body ? JSON.stringify(body) : undefined,
+    headers: { apikey: KEY, Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json", Prefer: "return=representation" },
+  });
+  if (r.status === 401 && retry) { await refresh(); return api(path, { method, body }, false); }
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || `Couldn't save (${r.status})`);
+  return r.status === 204 ? null : r.json();
+}
+
+// ---------- Sign in ----------
+$("#email").addEventListener("input", () => { $("#email").classList.remove("bad"); $("#signin-err").textContent = ""; });
+$("#signin-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const field = $("#email");
+  const email = field.value.trim().toLowerCase().replace(/^mailto:/, "").replace(/^.*<(.+)>.*$/, "$1");
+  field.value = email;
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { field.classList.remove("bad"); void field.offsetWidth; field.classList.add("bad"); $("#signin-err").textContent = "That email doesn't look right."; return; }
+  const btn = $("#signin-btn"); btn.disabled = true; btn.textContent = "Sending…";
+  try {
+    const r = await fetch(`${SB}/auth/v1/otp?redirect_to=${encodeURIComponent(HOME)}`, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ email, create_user: false }) });
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}));
+      const m = j.msg || j.message || j.error_description || "";
+      throw new Error(/signups not allowed|not found/i.test(m) ? "There's no hub account for that email." : /rate|seconds/i.test(m) ? "Too many emails just now. Try again in a little while." : "Couldn't send the email. Try again.");
+    }
+    $("#signin-form").hidden = true; $("#signin-sent").hidden = false;
+  } catch (err) {
+    field.classList.add("bad"); $("#signin-err").textContent = err.message;
+  } finally { btn.disabled = false; btn.textContent = "Email me a sign-in link"; }
+});
+$("#signout").addEventListener("click", () => { saveSession(null); items = []; show(); });
+
+// ---------- Data ----------
+let items = [];
+const DEFAULT_TOPICS = ["Men's lifestyle", "Aesthetic", "Apartment", "20s psychology", "Vlogs", "Healthy habits", "Practical AI and finance", "Tech", "Routines", "My workouts", "Habits", "Personal design", "Healthy recipes", "My mindset", "Experiences", "Modelling and IRL", "Finance, tech, AI"];
+async function load() {
+  items = await api("hub_items?select=*&order=position.asc,created_at.asc");
+  const topics = [...new Set([...items.map((i) => i.topic).filter(Boolean), ...DEFAULT_TOPICS])].sort();
+  $("#topics").innerHTML = topics.map((t) => `<option value="${esc(t)}">`).join("");
+  render();
+}
+const content = () => items.filter((i) => i.kind === "content");
+const tierClass = (i) => i.format === "long" ? "t-long" : i.tier ? `t-${i.tier}` : "t-none";
+const tierLabel = (i) => i.format === "long" ? "Long form" : TIER[i.tier] || "Short form";
+
+// ---------- Views ----------
+let tab = "calendar";
+let month = new Date(); month.setDate(1);
+let selected = todayIso();
+let formatFilter = "all";
+
+document.querySelectorAll("nav.tabs button").forEach((b) => b.addEventListener("click", () => {
+  tab = b.dataset.tab;
+  document.querySelectorAll("nav.tabs button").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+  render();
+}));
+$("#prev").addEventListener("click", () => { month.setMonth(month.getMonth() - 1); renderCalendar(); });
+$("#next").addEventListener("click", () => { month.setMonth(month.getMonth() + 1); renderCalendar(); });
+$("#today").addEventListener("click", () => { month = new Date(); month.setDate(1); selected = todayIso(); renderCalendar(); });
+document.querySelectorAll("#format-filter button").forEach((b) => b.addEventListener("click", () => {
+  formatFilter = b.dataset.f;
+  document.querySelectorAll("#format-filter button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  renderIdeas();
+}));
+
+function render() {
+  for (const id of ["calendar", "ideas", "notes"]) $("#" + id).hidden = id !== tab;
+  if (tab === "calendar") renderCalendar(); else if (tab === "ideas") renderIdeas(); else renderNotes();
+}
+
+function renderCalendar() {
+  $("#month-title").textContent = month.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  const start = new Date(month); start.setDate(1 - start.getDay());
+  const byPost = {}, byFilm = {};
+  for (const i of content()) {
+    if (i.post_on) (byPost[i.post_on] ||= []).push(i);
+    if (i.film_on) (byFilm[i.film_on] ||= []).push(i);
+  }
+  let html = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => `<div class="dow">${d}</div>`).join("");
+  for (let n = 0; n < 42; n++) {
+    const d = new Date(start); d.setDate(start.getDate() + n);
+    if (n === 35 && d.getMonth() !== month.getMonth()) break;
+    const k = iso(d);
+    const marks = (byPost[k] || []).map((i) => `<span class="chip ${tierClass(i)}">${esc(i.title)}</span>`).join("")
+      + (byFilm[k] || []).map((i) => `<span class="chip film">Film: ${esc(i.title)}</span>`).join("");
+    const cls = ["day", d.getMonth() !== month.getMonth() && "other", k === todayIso() && "today", k === selected && "sel"].filter(Boolean).join(" ");
+    html += `<button type="button" class="${cls}" data-day="${k}" aria-label="${d.toDateString()}"><span class="num">${d.getDate()}</span><span class="marks">${marks}</span></button>`;
+  }
+  $("#grid").innerHTML = html;
+  $("#grid").querySelectorAll(".day").forEach((b) => b.addEventListener("click", () => { selected = b.dataset.day; renderCalendar(); }));
+  $("#day-title").textContent = fromIso(selected).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+  $("#day-posts").innerHTML = rowsHtml(byPost[selected], "Nothing posting this day.");
+  $("#day-films").innerHTML = rowsHtml(byFilm[selected], "Nothing to film this day.");
+  bindRows($("#day-posts")); bindRows($("#day-films"));
+}
+
+function rowsHtml(list, emptyText) {
+  if (!list || !list.length) return `<p class="empty">${emptyText}</p>`;
+  return list.map((i) => `<button type="button" class="row" data-id="${i.id}"><span class="pill ${tierClass(i)}">${tierLabel(i)}</span><span class="t"><b>${esc(i.title) || "Untitled"}</b><small>${[STATUS[i.status], i.topic].filter(Boolean).map(esc).join(" · ")}</small></span></button>`).join("");
+}
+function bindRows(el) { el.querySelectorAll(".row[data-id]").forEach((r) => r.addEventListener("click", () => openEditor(items.find((i) => i.id === r.dataset.id)))); }
+
+function renderIdeas() {
+  const list = content().filter((i) => !i.post_on && (formatFilter === "all" || i.format === formatFilter));
+  const groups = {};
+  for (const i of list) (groups[i.topic || "No topic"] ||= []).push(i);
+  const names = Object.keys(groups).sort((a, b) => a === "No topic" ? 1 : b === "No topic" ? -1 : a.localeCompare(b));
+  $("#idea-groups").innerHTML = names.length ? names.map((g) => `<div class="group"><h3>${esc(g)}</h3><div class="rows">${rowsHtml(groups[g])}</div></div>`).join("") : `<p class="empty" style="margin-top:18px">No ideas here yet.</p>`;
+  bindRows($("#idea-groups"));
+}
+
+function renderNotes() {
+  const notes = items.filter((i) => i.kind === "note").sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  $("#note-list").innerHTML = notes.length ? notes.map((n) => `<button type="button" class="row note-row" data-note="${n.id}"><span class="t"><b>${esc(n.title) || "Untitled"}</b><small>${esc(n.body.split("\n").find((l) => l.trim()) || "Empty note")}</small></span></button>`).join("") : `<p class="empty">No notes yet.</p>`;
+  $("#note-list").querySelectorAll("[data-note]").forEach((r) => r.addEventListener("click", () => openNote(items.find((i) => i.id === r.dataset.note))));
+}
+
+// ---------- Content editor ----------
+let editing = null;
+function pick(group, v) { document.querySelectorAll(`#${group} button`).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === (v ?? "")))); }
+function picked(group) { const b = document.querySelector(`#${group} button[aria-pressed="true"]`); return b ? b.dataset.v : ""; }
+["f-format", "f-tier"].forEach((g) => document.querySelectorAll(`#${g} button`).forEach((b) => b.addEventListener("click", () => pick(g, b.dataset.v))));
+
+function openEditor(item, preset = {}) {
+  editing = item || null;
+  const i = item || { title: "", format: "short", tier: "", topic: "", status: "idea", film_on: null, post_on: null, body: "", ...preset };
+  $("#edit-title").textContent = item ? "Edit" : preset.post_on ? "New post" : "New idea";
+  $("#f-title").value = i.title; pick("f-format", i.format || "short"); pick("f-tier", i.tier || "");
+  $("#f-topic").value = i.topic || ""; $("#f-status").value = i.status; $("#f-film").value = i.film_on || ""; $("#f-post").value = i.post_on || ""; $("#f-body").value = i.body || "";
+  $("#edit-delete").hidden = !item;
+  $("#editor").showModal();
+  if (!item) setTimeout(() => $("#f-title").focus(), 50);
+}
+$("#edit-close").addEventListener("click", () => $("#editor").close());
+$("#editor").addEventListener("click", (e) => { if (e.target === $("#editor")) $("#editor").close(); });
+$("#edit-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const title = $("#f-title").value.trim();
+  if (!title) { const f = $("#f-title"); f.classList.remove("bad"); void f.offsetWidth; f.classList.add("bad"); f.style.borderColor = "#c0412f"; f.addEventListener("input", () => f.style.borderColor = "", { once: true }); return; }
+  const row = { kind: "content", title, format: picked("f-format") || "short", tier: picked("f-tier") || null, topic: $("#f-topic").value.trim(), status: $("#f-status").value, film_on: $("#f-film").value || null, post_on: $("#f-post").value || null, body: $("#f-body").value };
+  const btn = $("#edit-save"); btn.disabled = true; btn.textContent = "Saving…";
+  try {
+    if (editing) { const [u] = await api(`hub_items?id=eq.${editing.id}`, { method: "PATCH", body: row }); Object.assign(editing, u); }
+    else { const [n] = await api("hub_items", { method: "POST", body: row }); items.push(n); }
+    $("#editor").close(); render(); if (!editing && row.post_on && tab !== "calendar") toast("Added to the calendar");
+  } catch (err) { toast(err.message === "signed-out" ? "You've been signed out." : err.message); if (err.message === "signed-out") show(); }
+  finally { btn.disabled = false; btn.textContent = "Save"; }
+});
+$("#edit-delete").addEventListener("click", async () => {
+  if (!editing || !confirm(`Delete "${editing.title}"?`)) return;
+  try { await api(`hub_items?id=eq.${editing.id}`, { method: "DELETE" }); items = items.filter((i) => i !== editing); $("#editor").close(); render(); }
+  catch (err) { toast(err.message); }
+});
+$("#add-day").addEventListener("click", () => openEditor(null, { post_on: selected, status: "to film" }));
+$("#add-idea").addEventListener("click", () => openEditor(null, formatFilter === "long" ? { format: "long" } : {}));
+
+// ---------- Notes ----------
+let note = null, noteTimer = null, noteBusy = Promise.resolve();
+function openNote(n) { note = n; $("#note-title").value = n.title; $("#note-body").value = n.body; $("#note-saved").textContent = ""; $("#note-delete").hidden = false; $("#note-editor").showModal(); }
+$("#add-note").addEventListener("click", async () => {
+  try { const [n] = await api("hub_items", { method: "POST", body: { kind: "note", title: "", body: "" } }); items.push(n); openNote(n); setTimeout(() => $("#note-title").focus(), 50); }
+  catch (err) { toast(err.message); }
+});
+function queueNoteSave() {
+  $("#note-saved").textContent = "Editing…";
+  clearTimeout(noteTimer); noteTimer = setTimeout(saveNote, 600);
+}
+function saveNote() {
+  clearTimeout(noteTimer);
+  if (!note) return noteBusy;
+  const n = note, title = $("#note-title").value, body = $("#note-body").value;
+  if (n.title === title && n.body === body) { $("#note-saved").textContent = "Saved"; return noteBusy; }
+  noteBusy = noteBusy.then(async () => {
+    try { const [u] = await api(`hub_items?id=eq.${n.id}`, { method: "PATCH", body: { title, body } }); Object.assign(n, u); if (note === n) $("#note-saved").textContent = "Saved"; }
+    catch (err) { $("#note-saved").textContent = "Not saved: check your connection"; }
+  });
+  return noteBusy;
+}
+$("#note-title").addEventListener("input", queueNoteSave);
+$("#note-body").addEventListener("input", queueNoteSave);
+$("#note-close").addEventListener("click", async () => {
+  await saveNote();
+  const n = note; $("#note-editor").close(); note = null;
+  if (n && !n.title.trim() && !n.body.trim()) { await api(`hub_items?id=eq.${n.id}`, { method: "DELETE" }).catch(() => {}); items = items.filter((i) => i !== n); }
+  render();
+});
+$("#note-editor").addEventListener("cancel", (e) => { e.preventDefault(); $("#note-close").click(); });
+$("#note-delete").addEventListener("click", async () => {
+  if (!note || !confirm(`Delete "${note.title || "this note"}"?`)) return;
+  clearTimeout(noteTimer);
+  try { await api(`hub_items?id=eq.${note.id}`, { method: "DELETE" }); items = items.filter((i) => i !== note); note = null; $("#note-editor").close(); render(); }
+  catch (err) { toast(err.message); }
+});
+window.addEventListener("pagehide", () => { if (note) saveNote(); });
+
+// ---------- Start ----------
+async function show() {
+  const signedIn = !!session;
+  $("#signin").hidden = signedIn; $("#app").hidden = !signedIn;
+  if (!signedIn) return;
+  try { await load(); }
+  catch (err) { if (err.message === "signed-out") { saveSession(null); show(); } else toast("Couldn't load your hub. Check your connection."); }
+}
+const linkError = takeLinkFromUrl();
+show().then(() => { if (linkError) { $("#signin-err").textContent = linkError.includes("expired") || linkError.includes("invalid") ? "That link has expired. Send a new one." : linkError; } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && session && !$("#editor").open && !$("#note-editor").open) load().catch(() => {}); });
+</script>
+</body>
+</html>
