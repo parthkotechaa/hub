@@ -104,7 +104,29 @@ h3 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacin
 .seg button { border: 0; background: none; min-height: 40px; padding: 0 14px; border-radius: 9px; font-weight: 600; color: var(--muted); }
 .seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(60,45,20,.12); }
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.group { margin-top: 6px; }
+.seg.big { flex: 1 1 260px; max-width: 440px; display: flex; }
+.seg.big button { flex: 1; min-height: 44px; }
+.count { font-weight: 500; color: var(--muted); margin-left: 4px; }
+.hint { margin: 12px 2px 0; font-size: 14px; }
+.groups { display: grid; gap: 14px; margin-top: 16px; align-items: start; }
+@media (min-width: 760px) { .groups { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); } }
+.group { padding: 4px 14px 14px; }
+.group-head { display: flex; align-items: center; gap: 6px; }
+.group-toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; border: 0; background: none; min-height: 52px; padding: 0; text-align: left; }
+.group-toggle:active { scale: 1; }
+.group-toggle .name { font: 600 19px/1.2 var(--serif); letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.group-toggle .n { font-size: 14px; color: var(--muted); }
+.chev { flex: none; width: 18px; color: var(--muted); font-size: 13px; transition: rotate 180ms var(--out); }
+.group.closed .chev { rotate: -90deg; }
+.group.closed .group-body { display: none; }
+.group-head .quiet { font-size: 14px; margin: 0; padding: 0 8px; }
+.idea { align-items: flex-start; }
+.idea .desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #5d554d; font-size: 14px; margin-top: 2px; white-space: pre-line; }
+.idea .pills { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+.pill.st { background: #ece5d8; color: var(--ink); }
+.qa { margin-top: 8px; }
+.quick-add { width: 100%; min-height: 48px; border: 1px dashed #d3c7b3; border-radius: 12px; background: transparent; padding: 0 12px; }
+.quick-add:focus { border-style: solid; background: #fff; }
 
 /* Notes */
 .note-row .t small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -182,15 +204,14 @@ dialog.note .sheet { width: min(760px, 100vw); height: min(900px, 100dvh); max-h
 
     <section id="ideas" hidden>
       <div class="toolbar">
-        <div class="seg" id="format-filter">
-          <button type="button" data-f="all" aria-pressed="true">All</button>
-          <button type="button" data-f="short" aria-pressed="false">Short</button>
-          <button type="button" data-f="long" aria-pressed="false">Long</button>
+        <div class="seg big" id="format-filter">
+          <button type="button" data-f="long" aria-pressed="true">Long form<span class="count" id="count-long"></span></button>
+          <button type="button" data-f="short" aria-pressed="false">Short form<span class="count" id="count-short"></span></button>
         </div>
-        <button class="btn" id="add-idea" type="button">New idea</button>
+        <button class="btn secondary" id="add-category" type="button">New category</button>
       </div>
-      <p class="muted" style="margin:12px 2px 0;font-size:14px">Ideas without a post date. Give one a date and it moves to the calendar.</p>
-      <div id="idea-groups"></div>
+      <p class="muted hint">Ideas without a post date. Give one a date and it moves to the calendar.</p>
+      <div id="idea-groups" class="groups"></div>
     </section>
 
     <section id="notes" hidden>
@@ -207,10 +228,10 @@ dialog.note .sheet { width: min(760px, 100vw); height: min(900px, 100dvh); max-h
     <input type="text" id="f-title" autocomplete="off">
     <label class="lab">Format</label>
     <div class="chips" id="f-format"><button type="button" data-v="short">Short form</button><button type="button" data-v="long">Long form</button></div>
-    <label class="lab">Tier</label>
-    <div class="chips" id="f-tier"><button type="button" data-v="top">Top</button><button type="button" data-v="middle">Middle</button><button type="button" data-v="bottom">Bottom</button><button type="button" data-v="">None</button></div>
+    <div id="tier-wrap"><label class="lab">Tier</label>
+    <div class="chips" id="f-tier"><button type="button" data-v="top">Top</button><button type="button" data-v="middle">Middle</button><button type="button" data-v="bottom">Bottom</button><button type="button" data-v="">None</button></div></div>
     <div class="two">
-      <div><label class="lab" for="f-topic">Topic</label><input type="text" id="f-topic" list="topics" autocomplete="off"></div>
+      <div><label class="lab" for="f-topic">Category</label><select id="f-topic"></select></div>
       <div><label class="lab" for="f-status">Status</label>
         <select id="f-status"><option value="idea">Idea</option><option value="to film">To film</option><option value="filmed">Filmed</option><option value="edited">Edited</option><option value="posted">Posted</option></select></div>
     </div>
@@ -218,7 +239,7 @@ dialog.note .sheet { width: min(760px, 100vw); height: min(900px, 100dvh); max-h
       <div><label class="lab" for="f-film">Film on</label><input type="date" id="f-film"></div>
       <div><label class="lab" for="f-post">Post on</label><input type="date" id="f-post"></div>
     </div>
-    <label class="lab" for="f-body">Notes and talking points</label>
+    <label class="lab" for="f-body">Description and talking points</label>
     <textarea id="f-body"></textarea>
     <div class="actions">
       <button class="btn danger" type="button" id="edit-delete">Delete</button>
@@ -234,7 +255,7 @@ dialog.note .sheet { width: min(760px, 100vw); height: min(900px, 100dvh); max-h
     <textarea class="note-body" id="note-body" placeholder="Write anything"></textarea>
   </div>
 </dialog>
-<datalist id="topics"></datalist>
+
 
 <script>
 const SB = "https://qautomblzfxqrsamjvke.supabase.co";
@@ -312,14 +333,18 @@ $("#signout").addEventListener("click", () => { saveSession(null); items = []; s
 
 // ---------- Data ----------
 let items = [];
-const DEFAULT_TOPICS = ["Men's lifestyle", "Aesthetic", "Apartment", "20s psychology", "Vlogs", "Healthy habits", "Practical AI and finance", "Tech", "Routines", "My workouts", "Habits", "Personal design", "Healthy recipes", "My mindset", "Experiences", "Modelling and IRL", "Finance, tech, AI"];
 async function load() {
   items = await api("hub_items?select=*&order=position.asc,created_at.asc");
-  const topics = [...new Set([...items.map((i) => i.topic).filter(Boolean), ...DEFAULT_TOPICS])].sort();
-  $("#topics").innerHTML = topics.map((t) => `<option value="${esc(t)}">`).join("");
   render();
 }
 const content = () => items.filter((i) => i.kind === "content");
+const NO_CAT = "No category";
+// Saved categories for a format, in order, plus any category an item uses that has no saved row.
+function categories(format) {
+  const saved = items.filter((i) => i.kind === "category" && i.format === format).map((c) => c.title);
+  const used = content().filter((i) => (i.format || "short") === format && i.topic && !saved.includes(i.topic)).map((i) => i.topic);
+  return [...saved, ...[...new Set(used)].sort()];
+}
 const tierClass = (i) => i.format === "long" ? "t-long" : i.tier ? `t-${i.tier}` : "t-none";
 const tierLabel = (i) => i.format === "long" ? "Long form" : TIER[i.tier] || "Short form";
 
@@ -327,7 +352,8 @@ const tierLabel = (i) => i.format === "long" ? "Long form" : TIER[i.tier] || "Sh
 let tab = "calendar";
 let month = new Date(); month.setDate(1);
 let selected = todayIso();
-let formatFilter = "all";
+let formatFilter = localStorage.getItem("hub.ideasFormat") === "short" ? "short" : "long";
+const closed = new Set(JSON.parse(localStorage.getItem("hub.closed") || "[]"));
 
 document.querySelectorAll("nav.tabs button").forEach((b) => b.addEventListener("click", () => {
   tab = b.dataset.tab;
@@ -338,8 +364,7 @@ $("#prev").addEventListener("click", () => { month.setMonth(month.getMonth() - 1
 $("#next").addEventListener("click", () => { month.setMonth(month.getMonth() + 1); renderCalendar(); });
 $("#today").addEventListener("click", () => { month = new Date(); month.setDate(1); selected = todayIso(); renderCalendar(); });
 document.querySelectorAll("#format-filter button").forEach((b) => b.addEventListener("click", () => {
-  formatFilter = b.dataset.f;
-  document.querySelectorAll("#format-filter button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  formatFilter = b.dataset.f; localStorage.setItem("hub.ideasFormat", formatFilter);
   renderIdeas();
 }));
 
@@ -380,13 +405,90 @@ function rowsHtml(list, emptyText) {
 }
 function bindRows(el) { el.querySelectorAll(".row[data-id]").forEach((r) => r.addEventListener("click", () => openEditor(items.find((i) => i.id === r.dataset.id)))); }
 
-function renderIdeas() {
-  const list = content().filter((i) => !i.post_on && (formatFilter === "all" || i.format === formatFilter));
+function ideaRow(i) {
+  const desc = (i.body || "").trim();
+  const pills = (i.format !== "long" && i.tier ? `<span class="pill t-${i.tier}">${TIER[i.tier]}</span>` : "") + (i.status !== "idea" ? `<span class="pill st">${STATUS[i.status]}</span>` : "");
+  return `<button type="button" class="row idea" data-id="${i.id}"><span class="t"><b>${esc(i.title) || "Untitled"}</b>${desc ? `<span class="desc">${esc(desc)}</span>` : ""}</span>${pills ? `<span class="pills">${pills}</span>` : ""}</button>`;
+}
+
+function renderIdeas(focusCat) {
+  const f = formatFilter;
+  document.querySelectorAll("#format-filter button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.f === f)));
+  const unscheduled = content().filter((i) => !i.post_on);
+  $("#count-long").textContent = unscheduled.filter((i) => i.format === "long").length;
+  $("#count-short").textContent = unscheduled.filter((i) => i.format !== "long").length;
   const groups = {};
-  for (const i of list) (groups[i.topic || "No topic"] ||= []).push(i);
-  const names = Object.keys(groups).sort((a, b) => a === "No topic" ? 1 : b === "No topic" ? -1 : a.localeCompare(b));
-  $("#idea-groups").innerHTML = names.length ? names.map((g) => `<div class="group"><h3>${esc(g)}</h3><div class="rows">${rowsHtml(groups[g])}</div></div>`).join("") : `<p class="empty" style="margin-top:18px">No ideas here yet.</p>`;
+  for (const i of unscheduled.filter((i) => (i.format || "short") === f)) (groups[i.topic || NO_CAT] ||= []).push(i);
+  const names = [...categories(f), ...(groups[NO_CAT] ? [NO_CAT] : [])];
+  $("#idea-groups").innerHTML = names.map((g) => {
+    const list = groups[g] || [], key = `${f}:${g}`;
+    const saved = items.find((c) => c.kind === "category" && c.format === f && c.title === g);
+    return `<div class="group card${closed.has(key) ? " closed" : ""}" data-cat="${esc(g)}">
+      <div class="group-head">
+        <button type="button" class="group-toggle" aria-expanded="${!closed.has(key)}"><span class="chev">▼</span><span class="name">${esc(g)}</span><span class="n">${list.length}</span></button>
+        ${saved ? `<button type="button" class="quiet rename">Rename</button>` : ""}
+        ${saved && !list.length ? `<button type="button" class="quiet remove">Delete</button>` : ""}
+      </div>
+      <div class="group-body"><div class="rows">${list.map(ideaRow).join("")}</div>
+      <form class="qa"><input class="quick-add" type="text" enterkeyhint="done" placeholder="Add an idea" aria-label="Add an idea to ${esc(g)}" autocomplete="off"></form></div>
+    </div>`;
+  }).join("") || `<p class="empty">No categories yet. Add one to start.</p>`;
   bindRows($("#idea-groups"));
+  $("#idea-groups").querySelectorAll(".group").forEach((el) => {
+    const g = el.dataset.cat, key = `${f}:${g}`;
+    el.querySelector(".group-toggle").addEventListener("click", () => {
+      closed.has(key) ? closed.delete(key) : closed.add(key);
+      localStorage.setItem("hub.closed", JSON.stringify([...closed]));
+      el.classList.toggle("closed", closed.has(key));
+      el.querySelector(".group-toggle").setAttribute("aria-expanded", String(!closed.has(key)));
+    });
+    el.querySelector(".qa").addEventListener("submit", (e) => { e.preventDefault(); quickAdd(f, g, e.target.querySelector("input")); });
+    el.querySelector(".rename")?.addEventListener("click", () => renameCategory(f, g));
+    el.querySelector(".remove")?.addEventListener("click", () => deleteCategory(f, g));
+  });
+  if (focusCat) [...document.querySelectorAll("#idea-groups .group")].find((el) => el.dataset.cat === focusCat)?.querySelector(".quick-add").focus();
+}
+
+async function quickAdd(format, cat, input) {
+  const title = input.value.trim();
+  if (!title) return;
+  const row = { kind: "content", title, format, topic: cat === NO_CAT ? "" : cat, status: "idea", body: "", position: Date.now() / 1000 };
+  const temp = { ...row, id: "temp-" + Math.random(), tier: null, film_on: null, post_on: null, updated_at: new Date().toISOString() };
+  items.push(temp); input.value = "";
+  renderIdeas(cat);
+  try { const [n] = await api("hub_items", { method: "POST", body: row }); Object.assign(temp, n); renderIdeas(document.activeElement?.classList.contains("quick-add") ? document.activeElement.closest(".group")?.dataset.cat : undefined); }
+  catch (err) { items = items.filter((i) => i !== temp); renderIdeas(); toast("Couldn't add that idea. Check your connection."); }
+}
+
+async function newCategory() {
+  const name = (prompt(`New ${formatFilter === "long" ? "long-form" : "short-form"} category`) || "").trim();
+  if (!name) return;
+  if (categories(formatFilter).some((c) => c.toLowerCase() === name.toLowerCase())) return toast("That category already exists.");
+  try {
+    const [c] = await api("hub_items", { method: "POST", body: { kind: "category", title: name.slice(0, 80), format: formatFilter, position: Date.now() / 1000 } });
+    items.push(c); closed.delete(`${formatFilter}:${c.title}`); renderIdeas(c.title);
+  } catch (err) { toast(err.message); }
+}
+
+async function renameCategory(format, old) {
+  const name = (prompt("Rename category", old) || "").trim().slice(0, 80);
+  if (!name || name === old) return;
+  if (categories(format).some((c) => c !== old && c.toLowerCase() === name.toLowerCase())) return toast("That category already exists.");
+  const cat = items.find((c) => c.kind === "category" && c.format === format && c.title === old);
+  try {
+    await api(`hub_items?id=eq.${cat.id}`, { method: "PATCH", body: { title: name } });
+    await api(`hub_items?kind=eq.content&format=eq.${format}&topic=eq.${encodeURIComponent(old)}`, { method: "PATCH", body: { topic: name } });
+    cat.title = name;
+    for (const i of content()) if (i.format === format && i.topic === old) i.topic = name;
+    renderIdeas();
+  } catch (err) { toast(err.message); load().catch(() => {}); }
+}
+
+async function deleteCategory(format, name) {
+  if (!confirm(`Delete the empty category "${name}"?`)) return;
+  const cat = items.find((c) => c.kind === "category" && c.format === format && c.title === name);
+  try { await api(`hub_items?id=eq.${cat.id}`, { method: "DELETE" }); items = items.filter((i) => i !== cat); renderIdeas(); }
+  catch (err) { toast(err.message); }
 }
 
 function renderNotes() {
@@ -399,14 +501,22 @@ function renderNotes() {
 let editing = null;
 function pick(group, v) { document.querySelectorAll(`#${group} button`).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === (v ?? "")))); }
 function picked(group) { const b = document.querySelector(`#${group} button[aria-pressed="true"]`); return b ? b.dataset.v : ""; }
-["f-format", "f-tier"].forEach((g) => document.querySelectorAll(`#${g} button`).forEach((b) => b.addEventListener("click", () => pick(g, b.dataset.v))));
+["f-format", "f-tier"].forEach((g) => document.querySelectorAll(`#${g} button`).forEach((b) => b.addEventListener("click", () => { pick(g, b.dataset.v); if (g === "f-format") fillCategories($("#f-topic").value); })));
+// The category picker follows the chosen format; tiers are a short-form idea.
+function fillCategories(current) {
+  const f = picked("f-format") || "short";
+  const cats = categories(f);
+  $("#f-topic").innerHTML = `<option value="">${NO_CAT}</option>` + [...cats, ...(current && !cats.includes(current) ? [current] : [])].map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  $("#f-topic").value = current || "";
+  $("#tier-wrap").hidden = f === "long";
+}
 
 function openEditor(item, preset = {}) {
   editing = item || null;
   const i = item || { title: "", format: "short", tier: "", topic: "", status: "idea", film_on: null, post_on: null, body: "", ...preset };
   $("#edit-title").textContent = item ? "Edit" : preset.post_on ? "New post" : "New idea";
   $("#f-title").value = i.title; pick("f-format", i.format || "short"); pick("f-tier", i.tier || "");
-  $("#f-topic").value = i.topic || ""; $("#f-status").value = i.status; $("#f-film").value = i.film_on || ""; $("#f-post").value = i.post_on || ""; $("#f-body").value = i.body || "";
+  fillCategories(i.topic || ""); $("#f-status").value = i.status; $("#f-film").value = i.film_on || ""; $("#f-post").value = i.post_on || ""; $("#f-body").value = i.body || "";
   $("#edit-delete").hidden = !item;
   $("#editor").showModal();
   if (!item) setTimeout(() => $("#f-title").focus(), 50);
@@ -417,7 +527,8 @@ $("#edit-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const title = $("#f-title").value.trim();
   if (!title) { const f = $("#f-title"); f.classList.remove("bad"); void f.offsetWidth; f.classList.add("bad"); f.style.borderColor = "#c0412f"; f.addEventListener("input", () => f.style.borderColor = "", { once: true }); return; }
-  const row = { kind: "content", title, format: picked("f-format") || "short", tier: picked("f-tier") || null, topic: $("#f-topic").value.trim(), status: $("#f-status").value, film_on: $("#f-film").value || null, post_on: $("#f-post").value || null, body: $("#f-body").value };
+  const format = picked("f-format") || "short";
+  const row = { kind: "content", title, format, tier: format === "long" ? null : picked("f-tier") || null, topic: $("#f-topic").value, status: $("#f-status").value, film_on: $("#f-film").value || null, post_on: $("#f-post").value || null, body: $("#f-body").value };
   const btn = $("#edit-save"); btn.disabled = true; btn.textContent = "Saving…";
   try {
     if (editing) { const [u] = await api(`hub_items?id=eq.${editing.id}`, { method: "PATCH", body: row }); Object.assign(editing, u); }
@@ -432,7 +543,7 @@ $("#edit-delete").addEventListener("click", async () => {
   catch (err) { toast(err.message); }
 });
 $("#add-day").addEventListener("click", () => openEditor(null, { post_on: selected, status: "to film" }));
-$("#add-idea").addEventListener("click", () => openEditor(null, formatFilter === "long" ? { format: "long" } : {}));
+$("#add-category").addEventListener("click", newCategory);
 
 // ---------- Notes ----------
 let note = null, noteTimer = null, noteBusy = Promise.resolve();
