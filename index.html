@@ -163,7 +163,7 @@ dialog.note .sheet { width: min(760px, 100vw); height: min(900px, 100dvh); max-h
 <div class="wrap">
   <section id="signin" class="signin card" hidden>
     <h1>Your hub</h1>
-    <p>Sign in with your email. You'll get a link that opens the hub on this device.</p>
+    <p>Sign in once on this device and you'll stay signed in.</p>
     <form id="signin-form" novalidate>
       <input id="email" class="field" type="email" inputmode="email" autocomplete="email" placeholder="Email" aria-label="Email">
       <div id="signin-err" class="err" role="alert"></div>
@@ -289,21 +289,32 @@ function takeLinkFromUrl() {
   return null;
 }
 
-async function refresh() {
+// Renewing swaps the token for a new one, so only one renewal runs at a time, across tabs too.
+const renewLock = (fn) => navigator.locks ? navigator.locks.request("hub.renew", fn) : fn();
+let renewing = null;
+const refresh = (used = session?.access_token) => renewing ||= renewLock(() => renew(used)).finally(() => { renewing = null; });
+async function renew(used) {
+  session = JSON.parse(localStorage.getItem("hub.session") || "null");
+  if (!session) throw new Error("signed-out");
+  if (session.access_token !== used && session.expires_at - Date.now() / 1000 > 60) return; // another tab already renewed it
   const r = await fetch(`${SB}/auth/v1/token?grant_type=refresh_token`, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: session.refresh_token }) });
-  if (!r.ok) { saveSession(null); throw new Error("signed-out"); }
+  // Only a clear "this sign-in is over" signs you out. Anything else (offline, server busy) keeps it and tries again later.
+  if ([400, 401, 403].includes(r.status)) { saveSession(null); throw new Error("signed-out"); }
+  if (!r.ok) throw new Error("Couldn't reach your hub. Try again in a moment.");
   const j = await r.json();
   saveSession({ access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at || Math.floor(Date.now() / 1000) + j.expires_in });
 }
+addEventListener("storage", (e) => { if (e.key === "hub.session") { const was = !!session; session = JSON.parse(e.newValue || "null"); if (was !== !!session) show(); } });
 
 async function api(path, { method = "GET", body } = {}, retry = true) {
   if (!session) throw new Error("signed-out");
   if (session.expires_at - Date.now() / 1000 < 60) await refresh();
+  const used = session.access_token;
   const r = await fetch(`${SB}/rest/v1/${path}`, {
     method, body: body ? JSON.stringify(body) : undefined,
     headers: { apikey: KEY, Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json", Prefer: "return=representation" },
   });
-  if (r.status === 401 && retry) { await refresh(); return api(path, { method, body }, false); }
+  if (r.status === 401 && retry) { await refresh(used); return api(path, { method, body }, false); }
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || `Couldn't save (${r.status})`);
   return r.status === 204 ? null : r.json();
 }
