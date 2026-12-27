@@ -38,6 +38,7 @@ aside h2{font-size:13px;font-weight:500;color:var(--mut);padding:16px 10px 4px}
 .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 28px;margin-bottom:30px}
 h1{font-weight:600;font-size:clamp(32px,4vw,44px);line-height:1.04;letter-spacing:-.038em}
 .chans{display:flex;flex-wrap:wrap;gap:8px}
+.soc{display:grid;gap:8px;justify-items:end}.upd{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:14px}.upd .btn{color:var(--ink);font-size:15px}.upd .btn:disabled{color:var(--mut);cursor:default}
 .chan{display:flex;align-items:center;gap:10px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);border-radius:14px;padding:8px 15px 8px 9px;text-decoration:none;color:inherit;line-height:1.2}
 .chan:hover{background:var(--side)}.chan b{display:block;font-weight:600}.chan small{color:var(--mut);font-size:13px}
 .logo{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:#fff;flex:none}.logo svg{width:18px;height:18px}
@@ -162,7 +163,7 @@ dialog[open]{animation:in .2s cubic-bezier(.22,1,.36,1)}@keyframes in{from{opaci
 body{display:block}aside{display:none}.wrap{padding-top:24px;padding-bottom:120px}
 .tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;inset:auto 0 0;background:var(--card);box-shadow:0 -1px 0 var(--line);padding:7px 6px calc(7px + env(safe-area-inset-bottom,0px));z-index:20}
 .tabs button{display:grid;justify-items:center;gap:2px;font-size:13px;color:var(--mut);min-height:50px;align-content:center}.tabs button[aria-current=true]{color:var(--ink);font-weight:600}.tabs .plusb{background:var(--ink);color:#fff;border-radius:16px;width:54px;justify-self:center}
-.chans{flex-wrap:nowrap;width:100%}.chan{flex:1;flex-direction:column;align-items:flex-start;padding:10px;gap:8px}
+.soc{width:100%;justify-items:stretch}.upd{justify-content:space-between}.chans{flex-wrap:nowrap;width:100%}.chan{flex:1;flex-direction:column;align-items:flex-start;padding:10px;gap:8px}
 .figs{grid-template-columns:repeat(2,minmax(0,1fr))}.figs div:nth-child(3){border-left:0}.figs div:nth-child(n+3){border-top:1px solid var(--line)}
 .dow,.month{gap:3px}.cell{border-radius:8px}.cell>i{left:3px;top:3px}.cell.has>i{font-size:13px}.tile span{padding:14px 3px 3px 5px;font-size:13px}.plan span,.plan small,.cell>.tile~.tile:not(.rest),.cell>.plan~.plan{display:none}.key{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.key:after{content:"Dots: filmed, edited, posted";font-size:13px;color:var(--mut);width:100%}.pip{justify-content:center;padding-bottom:3px}.cell .pip i{width:7px;height:7px}.track{grid-template-columns:minmax(0,1fr);padding:20px 18px}.steps{width:100%}.steps button{flex:1;justify-content:center;padding:0 6px;background:var(--soft)}.task .mv{width:100%}.rest,.rest.few{display:block;position:absolute;inset:0;z-index:3;background:none}.rest b,.cell:has(.rest) .tile span{display:none}.rest em{display:block;position:absolute;right:3px;bottom:3px;font-style:normal;font-size:13px;font-weight:600;line-height:22px;min-width:22px;text-align:center;border-radius:11px;background:#fff;color:var(--ink)}.long .cell{aspect-ratio:1}
 .chan small{overflow-wrap:anywhere}.board{grid-auto-columns:80%}.gal{grid-template-columns:repeat(3,minmax(0,1fr))}.long .gal{grid-template-columns:minmax(0,1fr)}.sheet{padding:18px 18px 28px}#toast{bottom:92px}.inv{grid-template-columns:minmax(0,1fr)}.bar .seg{order:2}.bar .end{margin-left:0}
@@ -359,7 +360,30 @@ function chrome(h) {
   <p class="foot${stuck ? " bad" : ""}" role="status">${saveNote()}</p>`;
   $("#tabs").innerHTML = [["home", "Home", "home"], ...fs.map((f) => [f, FN[f].split(" ")[0], f]), ["", "", "plus"], ["pages", "More", "note"]].map(([g, n, i]) => g ? `<button data-go="${g}" ${a(g)}>${ic(i)}${n}</button>` : `<button class="plusb" data-find aria-label="Find or add">${ic(i)}</button>`).join("");
 }
-const chans = (l = CH) => `<div class="chans">${l.map((c) => `<a class="chan" href="${c.u}" target="_blank" rel="noopener"><span class="logo ${c.p}">${br(c.p)}</span><span><b>${c.n}</b><small>${crowd(c)}</small></span></a>`).join("")}</div>`;
+
+/* the Update button: asks for fresh numbers now. The time shown goes by the platform that's furthest behind */
+let updating = false;
+const readAt = (l) => { const t = l.map((c) => stat[c.p]?.read_at).filter(Boolean).map((x) => new Date(x)).sort((a, b) => a - b)[0]; return !t ? "" : `Updated ${iso(t) === now() ? t.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : fmt(iso(t))}`; };
+const updBtn = () => `<button class="btn" data-update ${updating ? "disabled" : ""}>${updating ? "Updating…" : "Update"}</button>`;
+const chans = (l = CH) => `<div class="soc"><div class="chans">${l.map((c) => `<a class="chan" href="${c.u}" target="_blank" rel="noopener"><span class="logo ${c.p}">${br(c.p)}</span><span><b>${c.n}</b><small>${crowd(c)}</small></span></a>`).join("")}</div>${mine && !as ? `<div class="upd"><span>${readAt(l)}</span>${updBtn()}</div>` : ""}</div>`;
+async function update() {
+  if (updating) return;
+  const show = (on) => { updating = on; $$("[data-update]").forEach((b) => { b.outerHTML = updBtn(); }); };
+  show(true); let said;
+  try {
+    await flush(); if (session.expires_at - Date.now() / 1000 < 60) await refresh();
+    const r = await fetch(`${SB}/functions/v1/hub`, { method: "POST", headers: { apikey: KEY, Authorization: `Bearer ${session.access_token}` }, signal: AbortSignal.timeout(140000) });
+    if (!r.ok) throw new Error(`Error ${r.status}`);
+    const q = (await r.json()).quiet.map((p) => PN[p]); await load();
+    said = !q.length ? "Your numbers are up to date" : q.length > 2 ? "None of your accounts answered. Try again in a few minutes" : `Updated, but ${q.join(" and ")} didn't answer`;
+  } catch (e) {
+    if (e.message === "signed-out") { updating = false; return start(); }
+    said = "Couldn't update right now. Try again in a minute";
+  }
+  show(false); toast(said);
+  // If he's typing somewhere by now, he keeps his place and the new numbers show on the next screen.
+  if (!$("#pal").open && !document.activeElement?.matches("input,select,[contenteditable]")) draw();
+}
 
 const mover = (i) => ro() ? "" : `<label class="btn mv">New date<input type="date" data-mv="${i.id}" min="${now()}" aria-label="New post date for ${esc(i.title)}"></label>`;
 const task = (i, sub, end = "") => `<div class="row task ${i.format}"><button class="t" data-open="${i.id}"><b>${esc(i.title)}</b><small>${sub}</small></button>${steps(i)}${end}</div>`;
@@ -527,6 +551,7 @@ document.addEventListener("click", (e) => {
   else if (D.delcat) { const i = items.find((x) => x.kind === "category" && x.title === D.delcat && x.format === f); drop(i); draw(); toast("Category deleted", () => { back(i); draw(); }); }
   else if ("nopw" in D) { localStorage.setItem("hub.nopw", "1"); draw(); }
   else if ("out" in D) signOut();
+  else if ("update" in D) update();
   else if (D.copy) copy(people.find((p) => p.id === D.copy).url);
   else if ("undo" in D) { undo?.(); $("#toast").hidden = true; }
   else if (D.step) step(get(D.id), D.step);
