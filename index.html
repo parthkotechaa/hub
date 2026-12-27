@@ -361,9 +361,13 @@ function chrome(h) {
   $("#tabs").innerHTML = [["home", "Home", "home"], ...fs.map((f) => [f, FN[f].split(" ")[0], f]), ["", "", "plus"], ["pages", "More", "note"]].map(([g, n, i]) => g ? `<button data-go="${g}" ${a(g)}>${ic(i)}${n}</button>` : `<button class="plusb" data-find aria-label="Find or add">${ic(i)}</button>`).join("");
 }
 
-/* the Update button: asks for fresh numbers now. The time shown goes by the platform that's furthest behind */
+/* the Update button: asks for fresh numbers now. A platform more than two hours behind the newest is named with its own time */
 let updating = false;
-const readAt = (l) => { const t = l.map((c) => stat[c.p]?.read_at).filter(Boolean).map((x) => new Date(x)).sort((a, b) => a - b)[0]; return !t ? "" : `Updated ${iso(t) === now() ? t.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : fmt(iso(t))}`; };
+const clock = (t) => iso(t) === now() ? t.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : fmt(iso(t));
+const readAt = (l) => {
+  const t = l.filter((c) => stat[c.p]?.read_at).map((c) => ({ n: PN[c.p], t: new Date(stat[c.p].read_at) })).sort((a, b) => b.t - a.t);
+  return !t.length ? "" : [`Updated ${clock(t[0].t)}`, ...t.filter((x) => t[0].t - x.t > 72e5).map((x) => `${x.n} ${clock(x.t)}`)].join(", ");
+};
 const updBtn = () => `<button class="btn" data-update ${updating ? "disabled" : ""}>${updating ? "Updating…" : "Update"}</button>`;
 const chans = (l = CH) => `<div class="soc"><div class="chans">${l.map((c) => `<a class="chan" href="${c.u}" target="_blank" rel="noopener"><span class="logo ${c.p}">${br(c.p)}</span><span><b>${c.n}</b><small>${crowd(c)}</small></span></a>`).join("")}</div>${mine && !as ? `<div class="upd"><span>${readAt(l)}</span>${updBtn()}</div>` : ""}</div>`;
 async function update() {
